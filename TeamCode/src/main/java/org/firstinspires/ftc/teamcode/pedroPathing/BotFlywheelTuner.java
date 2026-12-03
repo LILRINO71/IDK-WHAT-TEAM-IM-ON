@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 @TeleOp(name = "Bot Flywheel Tuner", group = "1 Bot")
@@ -23,6 +24,7 @@ public class BotFlywheelTuner extends LinearOpMode {
                 hardwareMap.get(DcMotorEx.class, "FR"), hardwareMap.get(DcMotorEx.class, "BR"),
                 intake, transfer, outtake1, outtake2);
         intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        Servo gate = hardwareMap.tryGet(Servo.class, "gate");
         BotTeleOp.setupShooter(outtake1, outtake2);
 
         double[] pidf = {BotTeleOp.SHOOTER_P, BotTeleOp.SHOOTER_I, BotTeleOp.SHOOTER_D, BotTeleOp.SHOOTER_F};
@@ -67,6 +69,7 @@ public class BotFlywheelTuner extends LinearOpMode {
 
             // hold RB to feed balls and watch how far the speed drops and how fast it comes back
             double feed = gamepad1.right_bumper ? BotTeleOp.FEED_POWER : 0;
+            if (gate != null) gate.setPosition(feed > 0 ? BotTeleOp.GATE_OPEN : BotTeleOp.GATE_CLOSED);
             intake.setPower(feed);
             if (transfer != null) transfer.setPower(feed);
             if (wasReady && !ready && target > 0) {

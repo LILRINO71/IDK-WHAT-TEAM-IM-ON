@@ -38,9 +38,10 @@ public class BotTeleOp extends LinearOpMode {
     public static double SHOOTER_D = 0;
     public static double SHOOTER_F = 12;
 
-    // hood servo position, find it with the dpad and copy it here
-    public static double HOOD_POS = 0.5;
-    public static double HOOD_STEP = 0.02;
+    // gate servo positions, find them in Bot Device Test and copy them here
+    public static double GATE_CLOSED = 0.5;
+    public static double GATE_OPEN = 0.8;
+    public static double GATE_STEP = 0.02;
 
     public static double STICK_DEADBAND = 0.05;
 
@@ -54,7 +55,7 @@ public class BotTeleOp extends LinearOpMode {
         DcMotorEx transfer = hardwareMap.tryGet(DcMotorEx.class, "transfer");
         DcMotorEx outtake1 = hardwareMap.get(DcMotorEx.class, "outtake1");
         DcMotorEx outtake2 = hardwareMap.get(DcMotorEx.class, "outtake2");
-        Servo hood = hardwareMap.tryGet(Servo.class, "hood");
+        Servo gate = hardwareMap.tryGet(Servo.class, "gate");
         GoBildaPinpointDriver pinpoint = hardwareMap.tryGet(GoBildaPinpointDriver.class, "pinpoint");
 
         setDirections(fl, bl, fr, br, intake, transfer, outtake1, outtake2);
@@ -67,14 +68,14 @@ public class BotTeleOp extends LinearOpMode {
         setupShooter(outtake1, outtake2);
         if (pinpoint != null) pinpoint.resetPosAndIMU();
 
-        double rpm = SHOOTER_RPM, boost = NECTAR_BOOST, hoodPos = HOOD_POS;
+        double rpm = SHOOTER_RPM, boost = NECTAR_BOOST;
         boolean shooterOn = false, fieldCentric = pinpoint != null;
         boolean lastUp = false, lastDown = false, lastLeft = false, lastRight = false;
-        boolean lastX = false, lastY = false, lastBack = false;
+        boolean lastBack = false;
 
         telemetry.addLine("Bot TeleOp ready");
         if (transfer == null) telemetry.addLine("no transfer motor in config, intake does both");
-        if (hood == null) telemetry.addLine("no hood servo in config");
+        if (gate == null) telemetry.addLine("no gate servo in config");
         if (pinpoint == null) telemetry.addLine("no pinpoint in config, robot-centric drive");
         telemetry.update();
         waitForStart();
@@ -104,17 +105,12 @@ public class BotTeleOp extends LinearOpMode {
             if (gamepad2.b) shooterOn = false;
             if (gamepad2.dpad_up && !lastUp) rpm += RPM_STEP;
             if (gamepad2.dpad_down && !lastDown) rpm = Math.max(0, rpm - RPM_STEP);
-            if (gamepad2.dpad_right && !lastRight) hoodPos = Math.min(1, hoodPos + HOOD_STEP);
-            if (gamepad2.dpad_left && !lastLeft) hoodPos = Math.max(0, hoodPos - HOOD_STEP);
-            if (gamepad2.y && !lastY) boost += BOOST_STEP;
-            if (gamepad2.x && !lastX) boost = Math.max(0, boost - BOOST_STEP);
+            if (gamepad2.dpad_right && !lastRight) boost += BOOST_STEP;
+            if (gamepad2.dpad_left && !lastLeft) boost = Math.max(0, boost - BOOST_STEP);
             lastUp = gamepad2.dpad_up;
             lastDown = gamepad2.dpad_down;
             lastLeft = gamepad2.dpad_left;
             lastRight = gamepad2.dpad_right;
-            lastX = gamepad2.x;
-            lastY = gamepad2.y;
-            if (hood != null) hood.setPosition(hoodPos);
 
             boolean shoot = gamepad2.right_bumper;
             boolean nectar = gamepad2.left_bumper;
@@ -123,27 +119,27 @@ public class BotTeleOp extends LinearOpMode {
             double rpm1 = rpmOf(outtake1), rpm2 = rpmOf(outtake2);
             boolean ready = target > 0 && near(rpm1, target) && near(rpm2, target);
 
-            double in = 0, tr = 0;
-            if (gamepad2.left_trigger > 0.1) {
-                in = -INTAKE_POWER;
-                tr = -INTAKE_POWER;
-            } else if (shoot && ready) {
-                in = FEED_POWER;
-                tr = FEED_POWER;
-            } else if (gamepad2.right_trigger > 0.1) {
-                in = INTAKE_POWER;
-            }
+            // RB opens the gate once the flywheel is up to speed, X opens it by hand to clear a jam
+            boolean feed = shoot && ready;
+            boolean gateOpen = feed || gamepad2.x;
+            if (gate != null) gate.setPosition(gateOpen ? GATE_OPEN : GATE_CLOSED);
+
+            double in = 0;
+            if (gamepad2.left_trigger > 0.1) in = -INTAKE_POWER;
+            else if (feed) in = FEED_POWER;
+            else if (gamepad2.right_trigger > 0.1) in = INTAKE_POWER;
             intake.setPower(in);
-            if (transfer != null) transfer.setPower(tr);
+            if (transfer != null) transfer.setPower(in);
             if (shoot && !ready) gamepad2.rumble(50);
 
             telemetry.addData("shooter", "%s  target %.0f  1: %.0f  2: %.0f",
                     ready ? "READY" : (target > 0 ? "spinning up" : "off"), target, rpm1, rpm2);
-            telemetry.addData("put in the code", "SHOOTER_RPM = %.0f, NECTAR_BOOST = %.2f, HOOD_POS = %.2f", rpm, boost, hoodPos);
+            telemetry.addData("put in the code", "SHOOTER_RPM = %.0f, NECTAR_BOOST = %.2f", rpm, boost);
+            telemetry.addData("gate", gate == null ? "NOT IN CONFIG" : (gateOpen ? "OPEN" : "closed"));
             telemetry.addData("drive", "%s  heading %.1f", fieldCentric ? "field-centric" : "robot-centric", Math.toDegrees(heading));
             telemetry.addLine("gp1: drive, Y reset heading, BACK field/robot centric");
             telemetry.addLine("gp2: A shooter on, B off, hold RB shoot, hold LB NECTAR, RT intake, LT reverse,"
-                    + " dpad up/down rpm, dpad left/right hood, Y/X NECTAR boost");
+                    + " X open gate, dpad up/down rpm, dpad left/right NECTAR boost");
             telemetry.update();
         }
     }

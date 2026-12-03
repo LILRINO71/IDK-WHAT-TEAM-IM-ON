@@ -21,14 +21,15 @@ public class BotAuto extends OpMode {
     // how far from the HIVE mouth the robot stops to shoot
     public static double SHOOT_DISTANCE = 38;
     public static double PARK_X = -58, PARK_Y = 38;
-    // 0 if balls leave over the intake, 180 if they leave out the back
-    public static double AIM_OFFSET_DEG = 0;
+    // robot heading minus shot direction: -90 because the shooter fires out the left side
+    public static double AIM_OFFSET_DEG = -90;
     public static double SHOOT_SECONDS = 4;
 
     enum Step { DELAY, TO_SHOOT, SHOOT, PARK, DONE }
 
     private Follower follower;
     private DcMotorEx intake, transfer, outtake1, outtake2;
+    private Servo gate;
     private Alliance alliance = Alliance.RED;
     private int upSide = -1;
     private double delay = 0;
@@ -44,7 +45,7 @@ public class BotAuto extends OpMode {
         transfer = hardwareMap.tryGet(DcMotorEx.class, "transfer");
         outtake1 = hardwareMap.get(DcMotorEx.class, "outtake1");
         outtake2 = hardwareMap.get(DcMotorEx.class, "outtake2");
-        Servo hood = hardwareMap.tryGet(Servo.class, "hood");
+        gate = hardwareMap.tryGet(Servo.class, "gate");
         BotTeleOp.setDirections(
                 hardwareMap.get(DcMotorEx.class, "FL"), hardwareMap.get(DcMotorEx.class, "BL"),
                 hardwareMap.get(DcMotorEx.class, "FR"), hardwareMap.get(DcMotorEx.class, "BR"),
@@ -52,7 +53,7 @@ public class BotAuto extends OpMode {
         intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         if (transfer != null) transfer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         BotTeleOp.setupShooter(outtake1, outtake2);
-        if (hood != null) hood.setPosition(BotTeleOp.HOOD_POS);
+        if (gate != null) gate.setPosition(BotTeleOp.GATE_CLOSED);
     }
 
     @Override
@@ -93,7 +94,9 @@ public class BotAuto extends OpMode {
         double target = spin ? BotTeleOp.SHOOTER_RPM : 0;
         BotTeleOp.setRpm(outtake1, outtake2, target);
         boolean ready = spin && BotTeleOp.near(BotTeleOp.rpmOf(outtake1), target) && BotTeleOp.near(BotTeleOp.rpmOf(outtake2), target);
-        double feed = step == Step.SHOOT && ready ? BotTeleOp.FEED_POWER : 0;
+        boolean feeding = step == Step.SHOOT && ready;
+        if (gate != null) gate.setPosition(feeding ? BotTeleOp.GATE_OPEN : BotTeleOp.GATE_CLOSED);
+        double feed = feeding ? BotTeleOp.FEED_POWER : 0;
         intake.setPower(feed);
         if (transfer != null) transfer.setPower(feed);
 

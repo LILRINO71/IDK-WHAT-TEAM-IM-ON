@@ -26,12 +26,12 @@ public class BotDeviceTest extends LinearOpMode {
                 motors[i].setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             }
         }
-        Servo hood = hardwareMap.tryGet(Servo.class, "hood");
+        Servo gate = hardwareMap.tryGet(Servo.class, "gate");
         GoBildaPinpointDriver pinpoint = hardwareMap.tryGet(GoBildaPinpointDriver.class, "pinpoint");
         if (pinpoint != null) pinpoint.resetPosAndIMU();
 
         int sel = 0;
-        double hoodPos = BotTeleOp.HOOD_POS;
+        double gatePos = BotTeleOp.GATE_CLOSED;
         boolean lastUp = false, lastDown = false, lastLeft = false, lastRight = false, lastY = false;
 
         telemetry.addLine("lift the wheels off the ground first");
@@ -42,14 +42,14 @@ public class BotDeviceTest extends LinearOpMode {
             if (gamepad1.dpad_down && !lastDown) sel = (sel + 1) % MOTORS.length;
             if (gamepad1.dpad_up && !lastUp) sel = (sel + MOTORS.length - 1) % MOTORS.length;
             if (gamepad1.y && !lastY) flip(sel);
-            if (gamepad1.dpad_right && !lastRight) hoodPos = Math.min(1, hoodPos + BotTeleOp.HOOD_STEP);
-            if (gamepad1.dpad_left && !lastLeft) hoodPos = Math.max(0, hoodPos - BotTeleOp.HOOD_STEP);
+            if (gamepad1.dpad_right && !lastRight) gatePos = Math.min(1, gatePos + BotTeleOp.GATE_STEP);
+            if (gamepad1.dpad_left && !lastLeft) gatePos = Math.max(0, gatePos - BotTeleOp.GATE_STEP);
             lastUp = gamepad1.dpad_up;
             lastDown = gamepad1.dpad_down;
             lastLeft = gamepad1.dpad_left;
             lastRight = gamepad1.dpad_right;
             lastY = gamepad1.y;
-            if (hood != null) hood.setPosition(hoodPos);
+            if (gate != null) gate.setPosition(gatePos);
 
             for (int i = 0; i < motors.length; i++) {
                 if (motors[i] == null) continue;
@@ -64,7 +64,8 @@ public class BotDeviceTest extends LinearOpMode {
                         m.getCurrent(CurrentUnit.AMPS), reversed(i) ? "REVERSE" : "forward");
                 telemetry.addData((i == sel ? ">> " : "   ") + MOTORS[i], state);
             }
-            telemetry.addData("hood", hood == null ? "NOT IN CONFIG" : String.format("HOOD_POS = %.2f", hoodPos));
+            // copy the closed number to GATE_CLOSED and the open number to GATE_OPEN
+            telemetry.addData("gate", gate == null ? "NOT IN CONFIG" : String.format("position %.2f", gatePos));
             if (pinpoint != null) {
                 pinpoint.update();
                 Pose2D p = pinpoint.getPosition();
@@ -77,7 +78,7 @@ public class BotDeviceTest extends LinearOpMode {
             telemetry.addData("put in BotTeleOp", "FL %b BL %b FR %b BR %b intake %b transfer %b outtake1 %b outtake2 %b",
                     BotTeleOp.FL_REVERSE, BotTeleOp.BL_REVERSE, BotTeleOp.FR_REVERSE, BotTeleOp.BR_REVERSE,
                     BotTeleOp.INTAKE_REVERSE, BotTeleOp.TRANSFER_REVERSE, BotTeleOp.OUTTAKE1_REVERSE, BotTeleOp.OUTTAKE2_REVERSE);
-            telemetry.addLine("dpad up/down pick motor, hold A run it, Y flip it, dpad left/right hood. wheels forward = robot forward");
+            telemetry.addLine("dpad up/down pick motor, hold A run it, Y flip it, dpad left/right move gate. wheels forward = robot forward");
             telemetry.update();
         }
     }
