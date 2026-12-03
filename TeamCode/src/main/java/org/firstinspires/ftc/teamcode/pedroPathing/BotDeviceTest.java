@@ -5,6 +5,8 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
@@ -29,6 +31,11 @@ public class BotDeviceTest extends LinearOpMode {
         Servo gate = hardwareMap.tryGet(Servo.class, "gate");
         GoBildaPinpointDriver pinpoint = hardwareMap.tryGet(GoBildaPinpointDriver.class, "pinpoint");
         if (pinpoint != null) pinpoint.resetPosAndIMU();
+        IMU imu = hardwareMap.tryGet(IMU.class, "imu");
+        if (imu != null) {
+            imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(BotTeleOp.HUB_LOGO, BotTeleOp.HUB_USB)));
+            imu.resetYaw();
+        }
 
         int sel = 0;
         double gatePos = BotTeleOp.GATE_CLOSED;
@@ -75,6 +82,9 @@ public class BotDeviceTest extends LinearOpMode {
             } else {
                 telemetry.addData("pinpoint", "NOT IN CONFIG");
             }
+            // turn the robot left: heading goes up. if not, HUB_LOGO / HUB_USB in BotTeleOp are wrong
+            telemetry.addData("hub imu", imu == null ? "NOT IN CONFIG"
+                    : String.format("heading %.1f", imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES)));
             telemetry.addData("put in BotTeleOp", "FL %b BL %b FR %b BR %b intake %b transfer %b outtake1 %b outtake2 %b",
                     BotTeleOp.FL_REVERSE, BotTeleOp.BL_REVERSE, BotTeleOp.FR_REVERSE, BotTeleOp.BR_REVERSE,
                     BotTeleOp.INTAKE_REVERSE, BotTeleOp.TRANSFER_REVERSE, BotTeleOp.OUTTAKE1_REVERSE, BotTeleOp.OUTTAKE2_REVERSE);

@@ -1,11 +1,13 @@
 package org.firstinspires.ftc.teamcode.pedroPathing;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
@@ -45,6 +47,10 @@ public class BotTeleOp extends LinearOpMode {
 
     public static double STICK_DEADBAND = 0.05;
 
+    // which way the Control Hub logo and USB ports face on the robot (used when there is no pinpoint)
+    public static RevHubOrientationOnRobot.LogoFacingDirection HUB_LOGO = RevHubOrientationOnRobot.LogoFacingDirection.UP;
+    public static RevHubOrientationOnRobot.UsbFacingDirection HUB_USB = RevHubOrientationOnRobot.UsbFacingDirection.FORWARD;
+
     @Override
     public void runOpMode() {
         DcMotorEx fl = hardwareMap.get(DcMotorEx.class, "FL");
@@ -67,16 +73,21 @@ public class BotTeleOp extends LinearOpMode {
         if (transfer != null) transfer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         setupShooter(outtake1, outtake2);
         if (pinpoint != null) pinpoint.resetPosAndIMU();
+        IMU imu = pinpoint == null ? hardwareMap.tryGet(IMU.class, "imu") : null;
+        if (imu != null) {
+            imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(HUB_LOGO, HUB_USB)));
+            imu.resetYaw();
+        }
 
         double rpm = SHOOTER_RPM, boost = NECTAR_BOOST;
-        boolean shooterOn = false, fieldCentric = pinpoint != null;
+        boolean shooterOn = false, fieldCentric = pinpoint != null || imu != null;
         boolean lastUp = false, lastDown = false, lastLeft = false, lastRight = false;
         boolean lastBack = false;
 
         telemetry.addLine("Bot TeleOp ready");
         if (transfer == null) telemetry.addLine("no transfer motor in config, intake does both");
         if (gate == null) telemetry.addLine("no gate servo in config");
-        if (pinpoint == null) telemetry.addLine("no pinpoint in config, robot-centric drive");
+        if (pinpoint == null) telemetry.addLine(imu != null ? "no pinpoint, using the Control Hub imu" : "no pinpoint or imu, robot-centric drive");
         telemetry.update();
         waitForStart();
 
@@ -89,8 +100,11 @@ public class BotTeleOp extends LinearOpMode {
                 pinpoint.update();
                 heading = pinpoint.getHeading(AngleUnit.RADIANS);
                 if (gamepad1.y) pinpoint.setHeading(0, AngleUnit.RADIANS);
+            } else if (imu != null) {
+                heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+                if (gamepad1.y) imu.resetYaw();
             }
-            if (gamepad1.back && !lastBack && pinpoint != null) fieldCentric = !fieldCentric;
+            if (gamepad1.back && !lastBack && (pinpoint != null || imu != null)) fieldCentric = !fieldCentric;
             lastBack = gamepad1.back;
             double h = fieldCentric ? heading : 0;
             double rotX = (x * Math.cos(-h) - y * Math.sin(-h)) * 1.1;
