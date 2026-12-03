@@ -7,7 +7,6 @@ import com.pedropathing.ftc.drivetrains.MecanumConstants;
 import com.pedropathing.ftc.localization.constants.PinpointConstants;
 import com.pedropathing.paths.PathConstraints;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -19,18 +18,18 @@ public class Constants {
 
     public static MecanumConstants driveConstants = new MecanumConstants()
             .maxPower(1)
-            .leftFrontMotorName("leftFront")
-            .leftRearMotorName("leftRear")
-            .rightFrontMotorName("rightFront")
-            .rightRearMotorName("rightRear")
-            // flip a side if the Pedro motor direction test shows it spinning backwards
-            .leftFrontMotorDirection(DcMotorSimple.Direction.REVERSE)
-            .leftRearMotorDirection(DcMotorSimple.Direction.REVERSE)
-            .rightFrontMotorDirection(DcMotorSimple.Direction.FORWARD)
-            .rightRearMotorDirection(DcMotorSimple.Direction.FORWARD)
+            .leftFrontMotorName("FL")
+            .leftRearMotorName("BL")
+            .rightFrontMotorName("FR")
+            .rightRearMotorName("BR")
+            // set these with Bot Device Test, they come from BotTeleOp
+            .leftFrontMotorDirection(BotTeleOp.dir(BotTeleOp.FL_REVERSE))
+            .leftRearMotorDirection(BotTeleOp.dir(BotTeleOp.BL_REVERSE))
+            .rightFrontMotorDirection(BotTeleOp.dir(BotTeleOp.FR_REVERSE))
+            .rightRearMotorDirection(BotTeleOp.dir(BotTeleOp.BR_REVERSE))
             .useBrakeModeInTeleOp(true);
 
-    // pod offsets measured from the CAD, front intake end = robot front
+    // inches from the robot center: forward pod, left of center is +. strafe pod, in front of center is +
     public static PinpointConstants localizerConstants = new PinpointConstants()
             .forwardPodY(-0.15)
             .strafePodX(-1.57)
