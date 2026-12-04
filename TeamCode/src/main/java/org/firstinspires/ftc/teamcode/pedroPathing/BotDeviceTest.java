@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.pedroPathing;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -12,6 +13,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import org.firstinspires.ftc.teamcode.pedroPathing.robot.Alliance;
 
 @TeleOp(name = "Bot Device Test", group = "1 Bot")
 public class BotDeviceTest extends LinearOpMode {
@@ -35,6 +37,12 @@ public class BotDeviceTest extends LinearOpMode {
         if (imu != null) {
             imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(BotTeleOp.HUB_LOGO, BotTeleOp.HUB_USB)));
             imu.resetYaw();
+        }
+
+        Limelight3A limelight = hardwareMap.tryGet(Limelight3A.class, "limelight");
+        if (limelight != null) {
+            limelight.pipelineSwitch(BotTeleOp.LIMELIGHT_PIPELINE);
+            limelight.start();
         }
 
         int sel = 0;
@@ -85,6 +93,15 @@ public class BotDeviceTest extends LinearOpMode {
             // turn the robot left: heading goes up. if not, HUB_LOGO / HUB_USB in BotTeleOp are wrong
             telemetry.addData("hub imu", imu == null ? "NOT IN CONFIG"
                     : String.format("heading %.1f", imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES)));
+            if (limelight == null) {
+                telemetry.addData("limelight", "NOT IN CONFIG");
+            } else {
+                for (Alliance a : Alliance.values()) {
+                    double[] tag = BotTeleOp.hiveTag(limelight, a);
+                    telemetry.addData("limelight " + a, tag == null ? "no tags"
+                            : String.format("off by %.1f deg  distance %.0f in", tag[0], tag[1]));
+                }
+            }
             telemetry.addData("put in BotTeleOp", "FL %b BL %b FR %b BR %b intake %b transfer %b outtake1 %b outtake2 %b",
                     BotTeleOp.FL_REVERSE, BotTeleOp.BL_REVERSE, BotTeleOp.FR_REVERSE, BotTeleOp.BR_REVERSE,
                     BotTeleOp.INTAKE_REVERSE, BotTeleOp.TRANSFER_REVERSE, BotTeleOp.OUTTAKE1_REVERSE, BotTeleOp.OUTTAKE2_REVERSE);
