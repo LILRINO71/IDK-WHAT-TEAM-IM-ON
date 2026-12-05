@@ -11,23 +11,24 @@ import org.firstinspires.ftc.teamcode.pedro.procedures.Tests;
 // tuners on the AutoTune page (http://192.168.43.1:10158), run them in this order
 public class Tuning {
     @Tuner
-    static Procedure mecanum() {
+    public static Procedure mecanumTuner() {
         return new MecanumTuner();
     }
 
     @Tuner
-    static Procedure pinpoint() {
+    public static Procedure pinpointTuner() {
         return new PinpointTuner();
     }
 
+    // the robot drives itself, needs 6 to 8 feet clear
     @Tuner
-    static Procedure foresight() {
+    public static Procedure foresightTuner() {
         return new ForesightTuner(Constants::localizer, Constants::drivetrain);
     }
 
     // path tests only work after foresightConfig is filled in
     @Tuner
-    static Procedure tests() {
+    public static Procedure tests() {
         return new Tests(Constants::drivetrain, Constants::localizer,
                 Constants.foresightConfig == null ? null : Constants::algorithm);
     }
