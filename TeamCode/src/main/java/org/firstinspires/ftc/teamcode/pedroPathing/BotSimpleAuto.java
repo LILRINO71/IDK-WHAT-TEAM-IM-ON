@@ -21,8 +21,10 @@ public class BotSimpleAuto extends LinearOpMode {
 
     // shooter runs on plain power until the outtake encoders work
     public static double SHOOT_POWER = 0.75;
-    public static double SPINUP_S = 2.0;
-    public static double FEED_S = 3.0;
+    // 0 = intake, transfer and shooter all start together
+    public static double SPINUP_S = 0;
+    // how long everything runs to shoot the preloads
+    public static double FEED_S = 10.0;
 
     // then park
     public static double PARK_TURN_S = 0;          // + turn left, - turn right
