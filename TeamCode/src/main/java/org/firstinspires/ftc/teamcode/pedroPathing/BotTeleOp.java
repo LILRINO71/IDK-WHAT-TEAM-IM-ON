@@ -25,7 +25,7 @@ public class BotTeleOp extends LinearOpMode {
     public static boolean BL_REVERSE = true;
     public static boolean FR_REVERSE = false;
     public static boolean BR_REVERSE = false;
-    public static boolean INTAKE_REVERSE = false;
+    public static boolean INTAKE_REVERSE = true;
     public static boolean TRANSFER_REVERSE = false;
     public static boolean OUTTAKE1_REVERSE = true;
     public static boolean OUTTAKE2_REVERSE = false;
