@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.pedroPathing.robot;
 
-import com.pedropathing.geometry.Pose;
+import com.pedropathing.math.Pose;
 
 public final class Field {
     public static final double HIVE_X = 12.75;
@@ -17,11 +17,11 @@ public final class Field {
     }
 
     public static double x(Pose p) {
-        return p.getX() - PEDRO_OFFSET;
+        return p.x() - PEDRO_OFFSET;
     }
 
     public static double y(Pose p) {
-        return p.getY() - PEDRO_OFFSET;
+        return p.y() - PEDRO_OFFSET;
     }
 
     public static Pose forAlliance(Alliance alliance, double redX, double redY, double redHeadingDeg) {

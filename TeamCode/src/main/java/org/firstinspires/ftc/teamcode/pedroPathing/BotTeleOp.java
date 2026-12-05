@@ -261,7 +261,7 @@ public class BotTeleOp extends LinearOpMode {
         return Math.abs(rpm - target) < target * READY_BAND;
     }
 
-    static DcMotorSimple.Direction dir(boolean reverse) {
+    public static DcMotorSimple.Direction dir(boolean reverse) {
         return reverse ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD;
     }
 

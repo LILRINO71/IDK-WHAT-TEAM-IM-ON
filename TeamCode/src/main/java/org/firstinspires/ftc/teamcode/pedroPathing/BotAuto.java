@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.pedroPathing;
 
 import com.pedropathing.follower.Follower;
-import com.pedropathing.geometry.BezierLine;
-import com.pedropathing.geometry.Pose;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -10,6 +10,9 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import static com.pedropathing.api.Paths.line;
+
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedroPathing.robot.Alliance;
 import org.firstinspires.ftc.teamcode.pedroPathing.robot.Field;
 
@@ -40,7 +43,7 @@ public class BotAuto extends OpMode {
 
     @Override
     public void init() {
-        follower = Constants.createFollower(hardwareMap);
+        follower = Constants.create(hardwareMap);
         intake = hardwareMap.get(DcMotorEx.class, "intake");
         transfer = hardwareMap.tryGet(DcMotorEx.class, "transfer");
         outtake1 = hardwareMap.get(DcMotorEx.class, "outtake1");
@@ -68,7 +71,7 @@ public class BotAuto extends OpMode {
         lastDown = gamepad1.dpad_down;
         lastLeft = gamepad1.dpad_left;
         lastRight = gamepad1.dpad_right;
-        follower.setStartingPose(Field.forAlliance(alliance, START_X, START_Y, START_HEADING));
+        follower.setPose(Field.forAlliance(alliance, START_X, START_Y, START_HEADING));
         telemetry.addData("alliance", "%s   (x blue, b red)", alliance);
         telemetry.addData("up CELL", "%s side   (dpad left audience, right far)", upSide < 0 ? "audience" : "far");
         telemetry.addData("delay", "%.1f s   (dpad up/down)", delay);
@@ -123,9 +126,9 @@ public class BotAuto extends OpMode {
                 break;
         }
 
-        Pose p = follower.getPose();
+        Pose p = follower.pose();
         telemetry.addData("step", step);
-        telemetry.addData("pose", "x %.1f  y %.1f  heading %.1f", p.getX(), p.getY(), Math.toDegrees(p.getHeading()));
+        telemetry.addData("pose", "x %.1f  y %.1f  heading %.1f", p.x(), p.y(), Math.toDegrees(p.heading()));
         telemetry.addData("shooter", "%s  %.0f / %.0f", ready ? "READY" : "", BotTeleOp.rpmOf(outtake1), BotTeleOp.rpmOf(outtake2));
         telemetry.update();
     }
@@ -138,11 +141,10 @@ public class BotAuto extends OpMode {
     }
 
     private void driveTo(Pose end) {
-        Pose here = follower.getPose();
-        follower.followPath(follower.pathBuilder()
-                .addPath(new BezierLine(here, end))
-                .setLinearHeadingInterpolation(here.getHeading(), end.getHeading())
-                .build(), true);
+        Pose here = follower.pose();
+        // straight line, turning from the current heading to the end heading
+        Path path = line(here, end).linear(here.heading(), end.heading());
+        follower.follow(path);
     }
 
     private void go(Step s) {
