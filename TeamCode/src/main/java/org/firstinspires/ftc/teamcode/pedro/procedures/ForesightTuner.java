@@ -199,7 +199,9 @@ class ForwardVelocity extends TuningOpMode<Double> {
         localizer.setPose(Pose.zero());
         localizer.update();
 
-        while (!end) {
+        // stop button must always work, and give up after 6 seconds
+        ElapsedTime safety = new ElapsedTime();
+        while (!end && !isStopRequested() && safety.seconds() < 6) {
             localizer.update();
             if (Math.abs(localizer.pose().x()) > distance) {
                 end = true;
@@ -257,7 +259,9 @@ class StrafeVelocity extends TuningOpMode<Double> {
         localizer.setPose(Pose.zero());
         localizer.update();
 
-        while (!end) {
+        // stop button must always work, and give up after 6 seconds
+        ElapsedTime safety = new ElapsedTime();
+        while (!end && !isStopRequested() && safety.seconds() < 6) {
             localizer.update();
             if (Math.abs(localizer.pose().y()) > distance) {
                 end = true;
@@ -320,7 +324,8 @@ class ForwardDeceleration extends TuningOpMode<Double> {
 
         drivetrain.drive(power, false);
 
-        while (!stopping) {
+        ElapsedTime safetyStop = new ElapsedTime();
+        while (!stopping && !isStopRequested() && safetyStop.seconds() < 6) {
             localizer.update();
             double currentVelocity = localizer.twist().toVector2D().x();
             if (Math.abs(currentVelocity) > velocity) {
@@ -336,7 +341,9 @@ class ForwardDeceleration extends TuningOpMode<Double> {
 
         boolean end = false;
 
-        while (!end) {
+        // stop button must always work, and give up after 6 seconds
+        ElapsedTime safety = new ElapsedTime();
+        while (!end && !isStopRequested() && safety.seconds() < 6) {
             localizer.update();
             drivetrain.stop(false);
             double currentVelocity = localizer.twist().toVector2D().x();
@@ -414,7 +421,8 @@ class StrafeDeceleration extends TuningOpMode<Double> {
 
         drivetrain.drive(power, false);
 
-        while (!stopping) {
+        ElapsedTime safetyStop = new ElapsedTime();
+        while (!stopping && !isStopRequested() && safetyStop.seconds() < 6) {
             localizer.update();
             double currentVelocity = localizer.twist().toVector2D().y();
             if (Math.abs(currentVelocity) > velocity) {
@@ -430,7 +438,9 @@ class StrafeDeceleration extends TuningOpMode<Double> {
 
         boolean end = false;
 
-        while (!end) {
+        // stop button must always work, and give up after 6 seconds
+        ElapsedTime safety = new ElapsedTime();
+        while (!end && !isStopRequested() && safety.seconds() < 6) {
             drivetrain.stop(false);
             localizer.update();
             double currentVelocity = localizer.twist().toVector2D().y();
