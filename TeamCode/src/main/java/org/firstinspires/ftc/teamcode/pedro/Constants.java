@@ -31,12 +31,12 @@ public class Constants {
         c.backRightDirection.set(BotTeleOp.dir(BotTeleOp.BR_REVERSE));
     });
 
-    // from Bot Pinpoint Auto Tune (forward 5.2 in, left 2.2 in, turn 178 deg)
+    // directions from Bot Pinpoint Auto Tune, offsets from CAD (strafe pod 1.7 in behind wheel center)
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        c.xPodOffset.set(3.125);
-        c.yPodOffset.set(-0.384);
+        c.xPodOffset.set(-0.15);
+        c.yPodOffset.set(-1.7);
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
         c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
         c.globalDistanceUnit.set(DistanceUnit.INCH);
