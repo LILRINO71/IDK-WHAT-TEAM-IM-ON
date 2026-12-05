@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
@@ -26,15 +27,21 @@ public class BotTeleOp extends LinearOpMode {
     public static boolean FR_REVERSE = false;
     public static boolean BR_REVERSE = false;
     public static boolean INTAKE_REVERSE = true;
-    public static boolean TRANSFER_REVERSE = false;
+    public static boolean TRANSFER_REVERSE = true;
     public static boolean OUTTAKE1_REVERSE = true;
     public static boolean OUTTAKE2_REVERSE = false;
 
     public static double INTAKE_POWER = 1.0;
     public static double FEED_POWER = 1.0;
 
+    // false until the outtake encoders read: shooter runs on plain power instead of rpm
+    public static boolean SHOOTER_ENCODERS = false;
+    public static double SHOOTER_POWER = 1.0;
+    // with no encoders, feed this long after the shooter starts
+    public static double SPINUP_S = 0.8;
+
     // flywheel speed in motor rpm, tune with Bot Flywheel Tuner
-    public static double SHOOTER_RPM = 3500;
+    public static double SHOOTER_RPM = 6000;
     public static double RPM_STEP = 50;
     // extra speed while LB is held for a NECTAR
     public static double NECTAR_BOOST = 0.04;
@@ -90,6 +97,11 @@ public class BotTeleOp extends LinearOpMode {
         intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         if (transfer != null) transfer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         setupShooter(outtake1, outtake2);
+        if (!SHOOTER_ENCODERS) {
+            outtake1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            outtake2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        }
+        ElapsedTime spinTimer = new ElapsedTime();
         if (pinpoint != null) pinpoint.resetPosAndIMU();
         IMU imu = pinpoint == null ? hardwareMap.tryGet(IMU.class, "imu") : null;
         if (imu != null) {
@@ -122,9 +134,10 @@ public class BotTeleOp extends LinearOpMode {
         }
 
         while (opModeIsActive()) {
-            double y = Math.pow(deadband(-gamepad1.left_stick_y), 3);
-            double x = Math.pow(deadband(gamepad1.left_stick_x), 3);
-            double rx = Math.pow(deadband(gamepad1.right_stick_x), 3);
+            // straight stick to power, full stick = full power
+            double y = deadband(-gamepad1.left_stick_y);
+            double x = deadband(gamepad1.left_stick_x);
+            double rx = deadband(gamepad1.right_stick_x);
             double heading = 0;
             if (pinpoint != null) {
                 pinpoint.update();
@@ -172,9 +185,19 @@ public class BotTeleOp extends LinearOpMode {
             boolean nectar = gamepad2.left_bumper;
             double base = AUTO_RPM && tag != null ? rpmForDistance(tag[1]) : rpm;
             double target = (shooterOn || shoot) ? base * (nectar ? 1 + boost : 1) : 0;
-            setRpm(outtake1, outtake2, target);
             double rpm1 = rpmOf(outtake1), rpm2 = rpmOf(outtake2);
-            boolean ready = target > 0 && near(rpm1, target) && near(rpm2, target);
+            boolean ready;
+            if (SHOOTER_ENCODERS) {
+                setRpm(outtake1, outtake2, target);
+                ready = target > 0 && near(rpm1, target) && near(rpm2, target);
+            } else {
+                // no speed reading, so ready means it has been spinning for SPINUP_S
+                double p = target > 0 ? SHOOTER_POWER : 0;
+                outtake1.setPower(p);
+                outtake2.setPower(p);
+                if (p == 0) spinTimer.reset();
+                ready = p > 0 && spinTimer.seconds() > SPINUP_S;
+            }
 
             // the transfer only runs when shooting so balls wait below the flywheel. X feeds without waiting for speed
             boolean feed = (shoot && ready) || gamepad2.x;
